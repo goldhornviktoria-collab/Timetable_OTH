@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stundenplan-Planer – Forschungsprojekt</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      color: #1a202c;
+    }
+
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.98);
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 32px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+      animation: pulse 15s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-10%, -10%) scale(1.1); }
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      opacity: 0.95;
+      font-weight: 300;
+      position: relative;
+      z-index: 1;
+    }
+
+    .controls {
+      padding: 24px 40px;
+      background: #f7fafc;
+      border-bottom: 2px solid #e2e8f0;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+      font-family: 'Outfit', sans-serif;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button.secondary {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .info {
+      margin-left: auto;
+      padding: 10px 20px;
+      background: white;
+      border-radius: 10px;
+      font-weight: 500;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 0;
+      min-height: 600px;
+    }
+
+    .sidebar {
+      background: #f7fafc;
+      padding: 24px;
+      border-right: 2px solid #e2e8f0;
+      overflow-y: auto;
+      max-height: calc(100vh - 300px);
+    }
+
+    .sidebar h2 {
+      font-size: 1.3rem;
+      margin-bottom: 16px;
+      color: #2d3748;
+      font-weight: 600;
+    }
+
+    .task-item {
+      background: white;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      cursor: grab;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    .task-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      border-color: #667eea;
+    }
+
+    .task-item:active {
+      cursor: grabbing;
+    }
+
+    .task-item.completed {
+      opacity: 0.5;
+      background: #e6ffed;
+      border-color: #9ae6b4;
+    }
+
+    .task-item.completed::after {
+      content: attr(data-scheduled-text);
+      display: block;
+      color: #22543d;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .task-title {
+      font-weight: 600;
+      color: #2d3748;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+
+    .task-meta {
+      font-size: 0.85rem;
+      color: #718096;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .task-duration {
+      color: #667eea;
+      font-weight: 600;
+    }
+
+    .task-deadline {
+      color: #f56565;
+      font-weight: 500;
+    }
+
+    .calendar {
+      padding: 24px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      table-layout: fixed;
+    }
+
+    thead th {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 16px 12px;
+      font-weight: 600;
+      text-align: center;
+      font-size: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    thead th:first-child {
+      border-top-left-radius: 12px;
+      width: 120px;
+    }
+
+    thead th:last-child {
+      border-top-right-radius: 12px;
+    }
+
+    tbody th {
+      background: #edf2f7;
+      padding: 12px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-align: center;
+      border-right: 2px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      color: #4a5568;
+      width: 120px;
+    }
+
+    td {
+      border: 1px solid #e2e8f0;
+      padding: 8px;
+      vertical-align: top;
+      min-height: 80px;
+      height: 80px;
+      position: relative;
+      background: white;
+    }
+
+    tr.break-row {
+      height: 8px;
+    }
+
+    tr.break-row th,
+    tr.break-row td {
+      height: 8px;
+      min-height: 8px;
+      padding: 0;
+      background: #e2e8f0;
+      border: none;
+    }
+
+    td.blocked {
+      background: #f7fafc;
+      position: relative;
+    }
+
+    td.blocked::after {
+      content: attr(data-subject);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 0.8rem;
+      color: #4a5568;
+      font-weight: 600;
+      text-align: center;
+      width: 90%;
+    }
+
+    td.free {
+      background: #d1fae5;
+      cursor: pointer;
+    }
+
+    td.free:hover {
+      background: #a7f3d0;
+    }
+
+    td.drag-over {
+      background: #f0f4f8;
+      outline: 3px dashed #4299e1;
+      outline-offset: -6px;
+    }
+
+    .scheduled-task {
+      background: #f7fafc;
+      border: 2px solid #cbd5e0;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+      cursor: grab;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      position: relative;
+    }
+
+    .scheduled-task:hover {
+      transform: scale(1.02);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      z-index: 5;
+    }
+
+    .scheduled-task:active {
+      cursor: grabbing;
+    }
+
+    .scheduled-task-title {
+      font-weight: 600;
+      color: #2d3748;
+      margin-bottom: 4px;
+    }
+
+    .scheduled-task-duration {
+      font-size: 0.75rem;
+      color: #4a5568;
+      font-weight: 500;
+    }
+
+    .delete-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #fc8181;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      box-shadow: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .scheduled-task:hover .delete-btn {
+      opacity: 1;
+    }
+
+    .delete-btn:hover {
+      background: #f56565;
+      transform: scale(1.1);
+    }
+
+    .documentation {
+      background: white;
+      margin: 0 40px 20px 40px;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+
+    .doc-content h3 {
+      color: #2d3748;
+      margin-bottom: 20px;
+      font-size: 1.5rem;
+    }
+
+    .doc-section h4 {
+      color: #4a5568;
+      margin-top: 16px;
+      margin-bottom: 8px;
+      font-size: 1.1rem;
+    }
+
+    .doc-section p {
+      color: #718096;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .doc-section ul {
+      list-style: none;
+      padding-left: 0;
+      color: #718096;
+      line-height: 1.8;
+    }
+
+    .doc-section li {
+      padding-left: 20px;
+      position: relative;
+      margin-bottom: 8px;
+    }
+
+    .doc-section li::before {
+      content: '▸';
+      position: absolute;
+      left: 0;
+      color: #667eea;
+      font-weight: bold;
+    }
+
+    .doc-section strong {
+      color: #2d3748;
+      font-weight: 600;
+    }
+
+    .copyright {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 2px solid #e2e8f0;
+      text-align: center;
+    }
+
+    .copyright p {
+      color: #4a5568;
+      font-size: 0.9rem;
+      margin: 4px 0;
+      font-weight: 500;
+    }
+
+    @media (max-width: 1200px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        border-right: none;
+        border-bottom: 2px solid #e2e8f0;
+        max-height: 400px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1><span data-de="🎓 Stundenplan-Planer – Forschungsprojekt" data-en="🎓 Timetable Planner – Research Project">🎓 Stundenplan-Planer – Forschungsprojekt</span></h1>
+      <p class="subtitle"><span data-de="Drag & Drop zur intelligenten Zeitplanung" data-en="Drag & Drop for intelligent time scheduling">Drag & Drop zur intelligenten Zeitplanung</span></p>
+    </header>
+
+    <div class="controls">
+      <button class="secondary" onclick="toggleLanguage()">🌐 <span id="langToggle">EN</span></button>
+      <button class="secondary" onclick="toggleDocumentation()">📖 <span data-de="Dokumentation" data-en="Documentation">Dokumentation</span></button>
+      <div class="info" id="statusInfo"><span data-de="Drag & Drop zum Planen verwenden" data-en="Use Drag & Drop to schedule">Drag & Drop zum Planen verwenden</span></div>
+    </div>
+
+    <div class="documentation" id="documentation" style="display: none;">
+      <div class="doc-content">
+        <h3><span data-de="📖 Dokumentation" data-en="📖 Documentation">📖 Dokumentation</span></h3>
+        
+        <div class="doc-section" data-lang="de">
+          <h4>Funktionsweise</h4>
+          <p>Dieses Tool ermöglicht die interaktive Planung von Hausaufgaben durch Drag & Drop in einen Wochenstundenplan.</p>
+          
+          <h4>Anleitung</h4>
+          <ul>
+            <li><strong>Aufgabe planen:</strong> Ziehen Sie eine Aufgabe aus der linken Liste in ein grünes "Frei"-Feld im Kalender</li>
+            <li><strong>Mehrstündige Aufgaben:</strong> Aufgaben über 45 Min werden automatisch auf mehrere aufeinanderfolgende Slots verteilt (z.B. 60 Min = 45 Min + 15 Min)</li>
+            <li><strong>Aufgabe verschieben:</strong> Ziehen Sie eine bereits eingeplante Aufgabe in ein anderes freies Feld</li>
+            <li><strong>Aufgabe löschen:</strong> Bewegen Sie den Mauszeiger über die Aufgabe und klicken Sie auf das X</li>
+            <li><strong>Sprache wechseln:</strong> Klicken Sie auf den 🌐 Button</li>
+          </ul>
+          
+          <h4>Regeln</h4>
+          <ul>
+            <li>Aufgaben können nur in "Frei"-Felder (grün) eingeplant werden</li>
+            <li>Blockierte Felder (grau) sind für Unterrichtsstunden reserviert</li>
+            <li>Aufgaben werden als Ganzes eingeplant und können nicht geteilt werden</li>
+          </ul>
+        </div>
+
+        <div class="doc-section" data-lang="en" style="display: none;">
+          <h4>How it works</h4>
+          <p>This tool enables interactive homework planning through drag & drop in a weekly timetable.</p>
+          
+          <h4>Instructions</h4>
+          <ul>
+            <li><strong>Schedule task:</strong> Drag a task from the left list to a green "Free" field in the calendar</li>
+            <li><strong>Multi-hour tasks:</strong> Tasks over 45 min are automatically distributed across multiple consecutive slots (e.g. 60 min = 45 min + 15 min)</li>
+            <li><strong>Move task:</strong> Drag an already scheduled task to another free field</li>
+            <li><strong>Delete task:</strong> Hover over the task and click the X</li>
+            <li><strong>Change language:</strong> Click the 🌐 button</li>
+          </ul>
+          
+          <h4>Rules</h4>
+          <ul>
+            <li>Tasks can only be scheduled in "Free" fields (green)</li>
+            <li>Blocked fields (gray) are reserved for class sessions</li>
+            <li>Tasks are scheduled as a whole and cannot be split</li>
+          </ul>
+        </div>
+
+        <div class="copyright">
+          <p>© 2025 Patrick Lanham | Entwickelt für Forschungszwecke</p>
+          <p>© 2025 Patrick Lanham | Developed for research purposes</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <aside class="sidebar">
+        <h2><span data-de="📋 Hausaufgaben" data-en="📋 Homework">📋 Hausaufgaben</span></h2>
+        <div id="taskList"></div>
+      </aside>
+
+      <section class="calendar">
+        <table id="timetable">
+          <thead>
+            <tr>
+              <th><span data-de="Zeit" data-en="Time">Zeit</span></th>
+              <th><span data-de="Montag" data-en="Monday">Montag</span></th>
+              <th><span data-de="Dienstag" data-en="Tuesday">Dienstag</span></th>
+              <th><span data-de="Mittwoch" data-en="Wednesday">Mittwoch</span></th>
+              <th><span data-de="Donnerstag" data-en="Thursday">Donnerstag</span></th>
+              <th><span data-de="Freitag" data-en="Friday">Freitag</span></th>
+            </tr>
+          </thead>
+          <tbody id="timetableBody"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let currentLang = 'de';
+
+    const translations = {
+      days: {
+        de: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'],
+        en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+      },
+      subjects: {
+        de: {
+          'Mathematik': 'Mathematik',
+          'Biologie': 'Biologie',
+          'Physik': 'Physik',
+          'Geographie': 'Geographie',
+          'Religion': 'Religion',
+          'Englisch': 'Englisch',
+          'Chemie': 'Chemie',
+          'Kunst': 'Kunst',
+          'Französisch': 'Französisch',
+          'Sozialkunde': 'Sozialkunde',
+          'Geschichte': 'Geschichte',
+          'Deutsch': 'Deutsch',
+          'Frei': 'Frei',
+          'Informatik': 'Informatik',
+          'Wahlfach': 'Wahlfach',
+          'Sport': 'Sport',
+          'Musik': 'Musik'
+        },
+        en: {
+          'Mathematik': 'Mathematics',
+          'Biologie': 'Biology',
+          'Physik': 'Physics',
+          'Geographie': 'Geography',
+          'Religion': 'Religion',
+          'Englisch': 'English',
+          'Chemie': 'Chemistry',
+          'Kunst': 'Art',
+          'Französisch': 'French',
+          'Sozialkunde': 'Social Studies',
+          'Geschichte': 'History',
+          'Deutsch': 'German',
+          'Frei': 'Free',
+          'Informatik': 'Computer Sc.',
+          'Wahlfach': 'Elective',
+          'Sport': 'Sports',
+          'Musik': 'Music'
+        }
+      },
+      deadlines: {
+        de: {
+          'Montag': 'Montag',
+          'Dienstag': 'Dienstag',
+          'Mittwoch': 'Mittwoch',
+          'Donnerstag': 'Donnerstag',
+          'Freitag': 'Freitag',
+          'nächster Montag': 'nächster Montag'
+        },
+        en: {
+          'Montag': 'Monday',
+          'Dienstag': 'Tuesday',
+          'Mittwoch': 'Wednesday',
+          'Donnerstag': 'Thursday',
+          'Freitag': 'Friday',
+          'nächster Montag': 'next Monday'
+        }
+      },
+      taskNames: {
+        de: [
+          'Mathe – Übungsblatt Ableitungen',
+          'Englisch – Vokabeltest',
+          'Geschichte – Quellenanalyse',
+          'Physik – Experimentprotokoll',
+          'Chemie – Reaktionsgleichungen lernen',
+          'Deutsch – Aufsatz "Medienwelten"',
+          'Biologie – Zellbiologie wiederholen',
+          'Französisch – Grammatikblatt',
+          'Kunst – Skizze',
+          'Informatik – Python-Übung',
+          'Geographie – Klimazonen',
+          'Musik – Liedtext analysieren',
+          'Religion – Reflexion',
+          'Sozialkunde – Politik-Dossier lesen',
+          'Wahlfach – Projektarbeit'
+        ],
+        en: [
+          'Math – Derivatives worksheet',
+          'English – Vocabulary test',
+          'History – Source analysis',
+          'Physics – Experiment report',
+          'Chemistry – Learn reaction equations',
+          'German – Essay "Media worlds"',
+          'Biology – Review cell biology',
+          'French – Grammar sheet',
+          'Art – Sketch',
+          'Computer Sc. – Python exercise',
+          'Geography – Climate zones',
+          'Music – Analyze song lyrics',
+          'Religion – Reflection',
+          'Social Studies – Read politics dossier',
+          'Elective – Project work'
+        ]
+      },
+      messages: {
+        scheduled: {
+          de: '✓ Eingeplant',
+          en: '✓ Scheduled'
+        },
+        minutes: {
+          de: 'Minuten',
+          en: 'minutes'
+        },
+        min: {
+          de: 'Min',
+          en: 'min'
+        },
+        deadline: {
+          de: 'Deadline',
+          en: 'Deadline'
+        },
+        notEnoughSlots: {
+          de: 'Nicht genug aufeinanderfolgende freie Zeitslots verfügbar!',
+          en: 'Not enough consecutive free time slots available!'
+        }
+      }
+    };
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'de' ? 'en' : 'de';
+      document.getElementById('langToggle').textContent = currentLang === 'de' ? 'EN' : 'DE';
+      
+      document.querySelectorAll('[data-de][data-en]').forEach(el => {
+        el.textContent = el.getAttribute(`data-${currentLang}`);
+      });
+      
+      document.querySelectorAll('.doc-section').forEach(section => {
+        section.style.display = section.getAttribute('data-lang') === currentLang ? 'block' : 'none';
+      });
+      
+      renderTaskList();
+      renderTimetable();
+      setupDragAndDrop();
+    }
+
+    function toggleDocumentation() {
+      const doc = document.getElementById('documentation');
+      doc.style.display = doc.style.display === 'none' ? 'block' : 'none';
+    }
+
+    const schedule = {
+      'Montag': ['Mathematik', 'Mathematik', 'Englisch', 'Englisch', 'Geschichte', 'Geschichte', 'Frei', 'Frei', 'Sport', 'Sport'],
+      'Dienstag': ['Biologie', 'Biologie', 'Chemie', 'Chemie', 'Deutsch', 'Deutsch', 'Frei', 'Frei', 'Frei', 'Frei'],
+      'Mittwoch': ['Physik', 'Physik', 'Kunst', 'Kunst', 'Frei', 'Frei', 'Mathematik', 'Mathematik', 'Frei', 'Frei'],
+      'Donnerstag': ['Geographie', 'Geographie', 'Französisch', 'Französisch', 'Deutsch', 'Deutsch', 'Informatik', 'Informatik', 'Frei', 'Frei'],
+      'Freitag': ['Religion', 'Religion', 'Sozialkunde', 'Sozialkunde', 'Musik', 'Frei', 'Wahlfach', 'Wahlfach', 'Frei', 'Frei']
+    };
+
+    const timeSlotGroups = [
+      { slots: ['08:00-08:45', '08:45-09:30'], hasBreakAfter: true },
+      { slots: ['09:45-10:30', '10:30-11:15'], hasBreakAfter: true },
+      { slots: ['11:30-12:15', '12:15-13:00'], hasBreakAfter: true },
+      { slots: ['14:00-14:45', '14:45-15:30'], hasBreakAfter: true },
+      { slots: ['15:45-16:30', '16:30-17:15'], hasBreakAfter: false }
+    ];
+
+    const tasks = [
+      { id: 1, name: 'Mathe – Übungsblatt Ableitungen', duration: 45, deadline: 'Mittwoch', subject: 'Mathematik' },
+      { id: 2, name: 'Englisch – Vokabeltest', duration: 20, deadline: 'Montag', subject: 'Englisch' },
+      { id: 3, name: 'Geschichte – Quellenanalyse', duration: 60, deadline: 'nächster Montag', subject: 'Geschichte' },
+      { id: 4, name: 'Physik – Experimentprotokoll', duration: 45, deadline: 'Mittwoch', subject: 'Physik' },
+      { id: 5, name: 'Chemie – Reaktionsgleichungen lernen', duration: 45, deadline: 'Dienstag', subject: 'Chemie' },
+      { id: 6, name: 'Deutsch – Aufsatz "Medienwelten"', duration: 45, deadline: 'Donnerstag', subject: 'Deutsch' },
+      { id: 7, name: 'Biologie – Zellbiologie wiederholen', duration: 20, deadline: 'Dienstag', subject: 'Biologie' },
+      { id: 8, name: 'Französisch – Grammatikblatt', duration: 20, deadline: 'Donnerstag', subject: 'Französisch' },
+      { id: 9, name: 'Kunst – Skizze', duration: 20, deadline: 'Mittwoch', subject: 'Kunst' },
+      { id: 10, name: 'Informatik – Python-Übung', duration: 45, deadline: 'Donnerstag', subject: 'Informatik' },
+      { id: 11, name: 'Geographie – Klimazonen', duration: 20, deadline: 'Donnerstag', subject: 'Geographie' },
+      { id: 12, name: 'Musik – Liedtext analysieren', duration: 20, deadline: 'Freitag', subject: 'Musik' },
+      { id: 13, name: 'Religion – Reflexion', duration: 20, deadline: 'Freitag', subject: 'Religion' },
+      { id: 14, name: 'Sozialkunde – Politik-Dossier lesen', duration: 45, deadline: 'Freitag', subject: 'Sozialkunde' },
+      { id: 15, name: 'Wahlfach – Projektarbeit', duration: 90, deadline: 'Freitag', subject: 'Wahlfach' }
+    ];
+
+    let draggedTask = null;
+    let scheduledTasks = {};
+
+    function init() {
+      renderTaskList();
+      renderTimetable();
+      setupDragAndDrop();
+    }
+
+    function renderTaskList() {
+      const taskListEl = document.getElementById('taskList');
+      taskListEl.innerHTML = tasks.map((task, index) => {
+        const isScheduled = Object.values(scheduledTasks).flat().some(st => st.id === task.id);
+        const taskName = translations.taskNames[currentLang][index];
+        const deadlineText = translations.deadlines[currentLang][task.deadline];
+        const minutesText = translations.messages.minutes[currentLang];
+        const deadlineLabel = translations.messages.deadline[currentLang];
+        const scheduledText = translations.messages.scheduled[currentLang];
+        
+        return `
+          <div class="task-item ${isScheduled ? 'completed' : ''}" 
+               draggable="${!isScheduled}" 
+               data-task-id="${task.id}"
+               data-scheduled-text="${scheduledText}">
+            <div class="task-title">${taskName}</div>
+            <div class="task-meta">
+              <span class="task-duration">⏱️ ${task.duration} ${minutesText}</span>
+              <span class="task-deadline">📅 ${deadlineLabel}: ${deadlineText}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTimetable() {
+      const tbody = document.getElementById('timetableBody');
+      const days = translations.days[currentLang];
+      const daysOriginal = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
+      
+      let html = '';
+      let timeSlotIndex = 0;
+      
+      timeSlotGroups.forEach(group => {
+        group.slots.forEach(time => {
+          html += `<tr>
+            <th>${time}</th>
+            ${daysOriginal.map((dayOriginal, dayIdx) => {
+              const subject = schedule[dayOriginal][timeSlotIndex];
+              const translatedSubject = translations.subjects[currentLang][subject];
+              const isFree = subject === 'Frei';
+              const cellId = `${dayOriginal}-${timeSlotIndex}`;
+              const cellTasks = scheduledTasks[cellId] || [];
+              const minText = translations.messages.min[currentLang];
+              
+              return `
+                <td class="${isFree ? 'free' : 'blocked'}" 
+                    data-cell-id="${cellId}"
+                    data-day="${dayOriginal}"
+                    data-time-index="${timeSlotIndex}"
+                    ${!isFree ? `data-subject="${translatedSubject}"` : ''}>
+                  ${cellTasks.map(task => {
+                    const taskIndex = tasks.findIndex(t => t.id === task.id);
+                    const taskName = translations.taskNames[currentLang][taskIndex];
+                    const displayDuration = task.displayDuration || task.duration;
+                    const partInfo = task.partOf ? ` (${task.partOf})` : '';
+                    return `
+                    <div class="scheduled-task" data-task-id="${task.id}" draggable="true">
+                      <button class="delete-btn" onclick="removeTask('${cellId}', ${task.id})">×</button>
+                      <div class="scheduled-task-title">${taskName}${partInfo}</div>
+                      <div class="scheduled-task-duration">⏱️ ${displayDuration} ${minText}</div>
+                    </div>
+                  `}).join('')}
+                </td>
+              `;
+            }).join('')}
+          </tr>`;
+          timeSlotIndex++;
+        });
+        
+        if (group.hasBreakAfter) {
+          html += `<tr class="break-row">
+            <th></th>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>`;
+        }
+      });
+      
+      tbody.innerHTML = html;
+    }
+
+    function setupDragAndDrop() {
+      const handlers = {
+        dragstart: handleDragStart,
+        dragover: handleDragOver,
+        dragleave: handleDragLeave,
+        drop: handleDrop,
+        dragend: handleDragEnd
+      };
+      
+      Object.keys(handlers).forEach(event => {
+        document.removeEventListener(event, handlers[event]);
+        document.addEventListener(event, handlers[event]);
+      });
+    }
+
+    function handleDragStart(e) {
+      if (e.target.classList.contains('task-item')) {
+        const taskId = parseInt(e.target.dataset.taskId);
+        draggedTask = { task: tasks.find(t => t.id === taskId), fromCell: null };
+        e.dataTransfer.effectAllowed = 'move';
+      } else if (e.target.classList.contains('scheduled-task')) {
+        const taskId = parseInt(e.target.dataset.taskId);
+        const cell = e.target.closest('td');
+        const cellId = cell.dataset.cellId;
+        draggedTask = { task: tasks.find(t => t.id === taskId), fromCell: cellId };
+        
+        Object.keys(scheduledTasks).forEach(cId => {
+          scheduledTasks[cId] = scheduledTasks[cId].filter(t => t.id !== taskId);
+          if (scheduledTasks[cId].length === 0) {
+            delete scheduledTasks[cId];
+          }
+        });
+        
+        e.dataTransfer.effectAllowed = 'move';
+      }
+    }
+
+    function handleDragOver(e) {
+      const cell = e.target.closest('td.free');
+      if (cell) {
+        e.preventDefault();
+        cell.classList.add('drag-over');
+      }
+    }
+
+    function handleDragLeave(e) {
+      const cell = e.target.closest('td');
+      if (cell && !cell.contains(e.relatedTarget)) {
+        cell.classList.remove('drag-over');
+      }
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      const cell = e.target.closest('td.free');
+      
+      if (cell && draggedTask) {
+        const cellId = cell.dataset.cellId;
+        const [day, timeIdxStr] = cellId.split('-');
+        const timeIdx = parseInt(timeIdxStr);
+        
+        const requiredSlots = Math.ceil(draggedTask.task.duration / 45);
+        const slotsToUse = [];
+        
+        for (let i = 0; i < requiredSlots; i++) {
+          const nextTimeIdx = timeIdx + i;
+          const nextCellId = `${day}-${nextTimeIdx}`;
+          
+          if (nextTimeIdx < 10 && schedule[day][nextTimeIdx] === 'Frei') {
+            slotsToUse.push(nextCellId);
+          } else {
+            alert(translations.messages.notEnoughSlots[currentLang]);
+            if (draggedTask.fromCell) {
+              renderTaskList();
+              renderTimetable();
+              setupDragAndDrop();
+            }
+            cell.classList.remove('drag-over');
+            draggedTask = null;
+            return;
+          }
+        }
+        
+        let remainingTime = draggedTask.task.duration;
+        slotsToUse.forEach((slotId, idx) => {
+          if (!scheduledTasks[slotId]) {
+            scheduledTasks[slotId] = [];
+          }
+          
+          const slotDuration = Math.min(45, remainingTime);
+          remainingTime -= slotDuration;
+          
+          scheduledTasks[slotId].push({
+            ...draggedTask.task,
+            displayDuration: slotDuration,
+            partOf: slotsToUse.length > 1 ? `${idx + 1}/${slotsToUse.length}` : null
+          });
+        });
+        
+        cell.classList.remove('drag-over');
+        draggedTask = null;
+        renderTaskList();
+        renderTimetable();
+        setupDragAndDrop();
+      }
+    }
+
+    function handleDragEnd(e) {
+      document.querySelectorAll('.drag-over').forEach(el => {
+        el.classList.remove('drag-over');
+      });
+    }
+
+    function removeTask(cellId, taskId) {
+      Object.keys(scheduledTasks).forEach(cId => {
+        scheduledTasks[cId] = scheduledTasks[cId].filter(t => t.id !== taskId);
+        if (scheduledTasks[cId].length === 0) {
+          delete scheduledTasks[cId];
+        }
+      });
+      
+      renderTaskList();
+      renderTimetable();
+      setupDragAndDrop();
+    }
+
+    init();
+  </script>
+</body>
+</html>
